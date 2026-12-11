@@ -82,18 +82,15 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     };
     const addModels = (names: string[]) => {
         const current = useConfigStore.getState().config.channels.find((item) => item.id === channel.id)!;
-        const target = current.groups.find((item) => item.id === groupId) ?? current.groups[0];
         const suggested = matchChannelVendor(current.baseUrl)?.videoModels ?? [];
         const added = names
-            .filter((name) => !target?.models.some((model) => model.name === name))
+            .filter((name) => !current.groups.find((item) => item.id === groupId)?.models.some((model) => model.name === name))
             .map((name) => {
-                const model = detectChannelModel(name);
                 // 厂商补充的视频模型使用各自的调用方式，其余模型按名称预选。
                 const preset = suggested.find((item) => item.name === name);
-                return preset ? { ...model, scriptId: preset.scriptId } : model;
+                return preset ? { ...detectChannelModel(name), scriptId: preset.scriptId } : detectChannelModel(name);
             });
-        // 新渠道还没有分组时，手动添加的模型放入默认分组。
-        onChange({ ...current, groups: target ? current.groups.map((item) => item === target ? { ...item, models: [...item.models, ...added] } : item) : [createModelGroup({ name: "默认分组", models: added })] });
+        onChange({ ...current, groups: current.groups.map((item) => item.id === groupId ? { ...item, models: [...item.models, ...added] } : item) });
         setSearch("");
     };
     const addManual = () => {
@@ -146,11 +143,6 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         <span className="text-xs text-(--channel-secondary)">常用视频模型</span>
         {vendorModels.map((item) => <SettingsButton key={item.name} type="button" size="xs" variant="outline" onClick={() => addModels([item.name])}><Plus aria-hidden className="size-3.5" />{item.label}</SettingsButton>)}
     </div> : null;
-    const manualControl = <>
-        <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
-        <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
-    </>;
     const formatControl = <div className="flex shrink-0 items-center gap-2">
         <span className="whitespace-nowrap text-(--channel-secondary)">列表格式</span>
         <Select value={listFormat} onValueChange={(value) => setListFormat(value as ModelListFormat)} disabled={loading}>
@@ -174,10 +166,6 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                             {keyField}
                             {formatControl}
                             {fetchControl}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            {vendorControl}
-                            {manualControl}
                         </div>
                         {sponsors}
                     </div>
@@ -212,7 +200,9 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                             </div> : null}
                             <div className="flex shrink-0 flex-wrap items-center gap-3">
                                 {vendorControl}
-                                {manualControl}
+                                <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
+                                    onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
+                                <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
                                 {formatControl}
                                 {fetchControl}
                             </div>

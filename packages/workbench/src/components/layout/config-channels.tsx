@@ -96,9 +96,15 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
                         <div className="grid min-w-0 gap-1.5 text-xs font-medium">
                             <span>服务地址</span>
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <Select value={matchChannelVendor(selectedChannel.baseUrl)?.id ?? ""} onValueChange={(id) => applyVendor(channelVendors.find((vendor) => vendor.id === id)!)}>
-                                    <SelectTrigger aria-label="服务地址预设" className={`${styles.channelSelect} w-40 flex-none! max-sm:w-full`}><SelectValue placeholder="按厂商填入" /></SelectTrigger>
-                                    <SelectContent>{channelVendors.map((vendor) => <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>)}</SelectContent>
+                                <Select value={matchChannelVendor(selectedChannel.baseUrl)?.id ?? "custom"} onValueChange={(id) => {
+                                    const vendor = channelVendors.find((item) => item.id === id);
+                                    if (vendor) applyVendor(vendor);
+                                }}>
+                                    <SelectTrigger aria-label="服务地址预设" className={`${styles.channelSelect} w-40 flex-none! max-sm:w-full`}><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="custom">自定义</SelectItem>
+                                        {channelVendors.map((vendor) => <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>)}
+                                    </SelectContent>
                                 </Select>
                                 <Input aria-label="服务地址" className="settings-network-field min-w-0 flex-1 text-sm! font-normal!" value={selectedChannel.baseUrl} onChange={(event) => updateChannel({ ...selectedChannel, baseUrl: event.target.value })} placeholder="https://api.example.com" />
                             </div>
