@@ -137,12 +137,6 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
             setKeyDraft(undefined);
         }} placeholder={group?.hasApiKey ? "已保存，输入新密钥可替换" : "填写此分组的密钥"} />
     </div>;
-    // 厂商不提供视频模型列表时，按当前渠道地址给出可一键添加的视频模型。
-    const vendorModels = matchChannelVendor(channel.baseUrl)?.videoModels?.filter((item) => !group?.models.some((model) => model.name === item.name));
-    const vendorControl = vendorModels?.length ? <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <span className="text-xs text-(--channel-secondary)">常用视频模型</span>
-        {vendorModels.map((item) => <SettingsButton key={item.name} type="button" size="xs" variant="outline" onClick={() => addModels([item.name])}><Plus aria-hidden className="size-3.5" />{item.label}</SettingsButton>)}
-    </div> : null;
     const formatControl = <div className="flex shrink-0 items-center gap-2">
         <span className="whitespace-nowrap text-(--channel-secondary)">列表格式</span>
         <Select value={listFormat} onValueChange={(value) => setListFormat(value as ModelListFormat)} disabled={loading}>
@@ -199,7 +193,6 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                                 </div>
                             </div> : null}
                             <div className="flex shrink-0 flex-wrap items-center gap-3">
-                                {vendorControl}
                                 <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
                                     onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
                                 <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>

@@ -1,6 +1,5 @@
 export type ChannelVendorModel = {
     name: string;
-    label: string;
     scriptId: string;
 };
 
@@ -11,7 +10,7 @@ export type ChannelVendor = {
     baseUrl: string;
     /** 服务地址的域名后缀，用于识别当前渠道所属厂商。 */
     host: string;
-    /** 厂商不提供视频模型列表时，可直接添加的常用视频模型。 */
+    /** 厂商的模型列表不包含视频模型时，拉取模型列表会补充这些常用视频模型。 */
     videoModels?: ChannelVendorModel[];
 };
 
@@ -22,10 +21,10 @@ export const channelVendors: ChannelVendor[] = [
         baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
         host: "aliyuncs.com",
         videoModels: [
-            { name: "wan2.7-t2v", label: "万相 2.7 文生视频", scriptId: "wan-video" },
-            { name: "wan2.7-i2v-2026-04-25", label: "万相 2.7 图生视频", scriptId: "wan-video" },
-            { name: "wan2.7-r2v", label: "万相 2.7 参考生视频", scriptId: "wan-video" },
-            { name: "wan3.0-video", label: "万相 3.0 视频", scriptId: "wan-video" },
+            { name: "wan2.7-t2v", scriptId: "wan-video" },
+            { name: "wan2.7-i2v-2026-04-25", scriptId: "wan-video" },
+            { name: "wan2.7-r2v", scriptId: "wan-video" },
+            { name: "wan3.0-video", scriptId: "wan-video" },
         ],
     },
     { id: "volcengine-ark", name: "火山方舟", baseUrl: "https://ark.cn-beijing.volces.com", host: "volces.com" },
