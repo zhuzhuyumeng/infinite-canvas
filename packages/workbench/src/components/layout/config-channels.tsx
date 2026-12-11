@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import type { ModelChannel } from "@infinite-canvas/shared/channels";
 import { channelSponsors, type ChannelSponsor } from "@workbench/constant/channel-sponsors";
+import { channelVendors, matchChannelVendor, type ChannelVendor } from "@workbench/constant/channel-vendors";
 import { createModelChannel, createModelGroup, normalizeChannelModels, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
 import { ChannelEditorPanel } from "./channel-editor-panel";
@@ -40,6 +41,11 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
         const current = useConfigStore.getState().config.channels.find((channel) => channel.id === selectedChannel.id) ?? selectedChannel;
         updateChannel({ ...current, name: sponsor.name, baseUrl: sponsor.baseUrl });
         toast.success(`当前已切换到「${sponsor.name}」赞助商渠道`, { ...workbenchMessageOptions.success, id: "channel-sponsor" });
+    };
+    const applyVendor = (vendor: ChannelVendor) => {
+        if (!selectedChannel) return;
+        // 名称仍是自动生成的「新渠道 / 渠道 N」时沿用厂商名，用户填写的名称保持不变。
+        updateChannel({ ...selectedChannel, name: /^(新渠道|渠道 \d+)$/.test(selectedChannel.name) ? vendor.name : selectedChannel.name, baseUrl: vendor.baseUrl });
     };
     const addGroup = (channel: ModelChannel) => {
         const group = createModelGroup({ name: `分组 ${channel.groups.length + 1}` });
@@ -87,7 +93,16 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
                 {selectedChannel ? <div className="settings-network generation-workspace-controls shrink-0 border-b border-(--channel-line) p-4">
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                         <label className="grid min-w-0 gap-1.5 text-xs font-medium">渠道名称<Input className="settings-network-field text-sm! font-normal!" value={selectedChannel.name} onChange={(event) => updateChannel({ ...selectedChannel, name: event.target.value })} /></label>
-                        <label className="grid min-w-0 gap-1.5 text-xs font-medium">服务地址<Input className="settings-network-field text-sm! font-normal!" value={selectedChannel.baseUrl} onChange={(event) => updateChannel({ ...selectedChannel, baseUrl: event.target.value })} placeholder="https://api.example.com" /></label>
+                        <div className="grid min-w-0 gap-1.5 text-xs font-medium">
+                            <span>服务地址</span>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                <Select value={matchChannelVendor(selectedChannel.baseUrl)?.id ?? ""} onValueChange={(id) => applyVendor(channelVendors.find((vendor) => vendor.id === id)!)}>
+                                    <SelectTrigger aria-label="服务地址预设" className={`${styles.channelSelect} w-40 flex-none! max-sm:w-full`}><SelectValue placeholder="按厂商填入" /></SelectTrigger>
+                                    <SelectContent>{channelVendors.map((vendor) => <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>)}</SelectContent>
+                                </Select>
+                                <Input aria-label="服务地址" className="settings-network-field min-w-0 flex-1 text-sm! font-normal!" value={selectedChannel.baseUrl} onChange={(event) => updateChannel({ ...selectedChannel, baseUrl: event.target.value })} placeholder="https://api.example.com" />
+                            </div>
+                        </div>
                     </div>
                 </div> : null}
                 {!newChannel ? <div data-channel-navigation className="settings-network generation-workspace-controls shrink-0 border-b border-(--channel-line) p-3 lg:hidden">
