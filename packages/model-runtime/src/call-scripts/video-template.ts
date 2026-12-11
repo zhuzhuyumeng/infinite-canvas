@@ -23,10 +23,10 @@ export function createVideoProtocolScript(id: string, name: string, path: string
     apiKey,
     utils,
 } = params;
-// 渠道可填写服务根地址或下方完整路径；保留部署时的子目录。
+// 渠道可填写服务根地址或下方完整路径；保留部署时的子目录，百炼兼容地址换到同域名的原生路径。
 const path = ${JSON.stringify(path)};
 const base = baseUrl.replace(/\\/$/, "");
-const root = base.endsWith(path) ? base : base.replace(/\\/v1$/, "") + path;
+const root = base.endsWith(path) ? base : base.replace(/\\/(?:compatible-mode\\/)?v1$/, "") + path;
 const headers = {
     Authorization: ${JSON.stringify(authorization + " ")} + apiKey,
 };

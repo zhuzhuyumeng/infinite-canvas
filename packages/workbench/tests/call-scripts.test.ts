@@ -32,6 +32,7 @@ const options = {
 
 type Input = {
     model?: string;
+    baseUrl?: string;
     images?: string[];
     videos?: string[];
     audios?: string[];
@@ -770,6 +771,17 @@ for (const mode of wanModes) {
         result: { id: "task-1" },
     });
 }
+wan.cases.push({
+    name: "百炼兼容地址改用同域名下的原生路径",
+    input: { model: "wan2.7-t2v", images: [], audios: [], baseUrl: root + "/compatible-mode/v1" },
+    steps: [{
+        method: "post", url: root + "/api/v1/services/aigc/video-generation/video-synthesis",
+        headers: { ...bearer, "X-DashScope-Async": "enable" },
+        data: { model: "wan2.7-t2v", input: { prompt: "测试提示词" }, parameters: { resolution: "720P", ratio: "16:9", duration: 6 } },
+        response: { output: { task_id: "task-1" } },
+    }],
+    result: { id: "task-1" },
+});
 for (const input of [
     { model: "wan2.2-kf2v-flash", images: [] },
     { model: "wan2.2-s2v", images: [imageUrl], audios: [] },
