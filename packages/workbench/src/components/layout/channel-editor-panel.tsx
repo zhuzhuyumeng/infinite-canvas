@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ModelIcon } from "@workbench/components/model-icon";
+import { matchChannelVendor } from "@workbench/constant/channel-vendors";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
 import { defaultCallScriptId, detectChannelModel } from "@workbench/lib/model-utils";
 import { channels } from "@workbench/services/channels/runtime";
@@ -79,9 +80,12 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         patchGroup({ models: group!.models.filter((model) => !names.has(model.name)) });
         setSelected((current) => new Set([...current].filter((name) => !names.has(name))));
     };
-    const addModels = (names: string[]) => {
+    const addModels = (names: string[], scriptId?: string) => {
         const current = useConfigStore.getState().config.channels.find((item) => item.id === channel.id)!;
-        onChange({ ...current, groups: current.groups.map((item) => item.id === groupId ? { ...item, models: [...item.models, ...names.filter((name) => !item.models.some((model) => model.name === name)).map(detectChannelModel)] } : item) });
+        const target = current.groups.find((item) => item.id === groupId) ?? current.groups[0];
+        const added = names.filter((name) => !target?.models.some((model) => model.name === name)).map((name) => ({ ...detectChannelModel(name), ...(scriptId ? { scriptId } : {}) }));
+        // 新渠道还没有分组时，手动添加的模型放入默认分组。
+        onChange({ ...current, groups: target ? current.groups.map((item) => item === target ? { ...item, models: [...item.models, ...added] } : item) : [createModelGroup({ name: "默认分组", models: added })] });
         setSearch("");
     };
     const addManual = () => {
@@ -126,6 +130,17 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
             setKeyDraft(undefined);
         }} placeholder={group?.hasApiKey ? "已保存，输入新密钥可替换" : "填写此分组的密钥"} />
     </div>;
+    // 厂商不提供视频模型列表时，按当前渠道地址给出可一键添加的视频模型。
+    const vendorModels = matchChannelVendor(channel.baseUrl)?.videoModels?.filter((item) => !group?.models.some((model) => model.name === item.name));
+    const vendorControl = vendorModels?.length ? <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <span className="text-xs text-(--channel-secondary)">常用视频模型</span>
+        {vendorModels.map((item) => <SettingsButton key={item.name} type="button" size="xs" variant="outline" onClick={() => addModels([item.name], item.scriptId)}><Plus aria-hidden className="size-3.5" />{item.label}</SettingsButton>)}
+    </div> : null;
+    const manualControl = <>
+        <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
+        <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
+    </>;
     const formatControl = <div className="flex shrink-0 items-center gap-2">
         <span className="whitespace-nowrap text-(--channel-secondary)">列表格式</span>
         <Select value={listFormat} onValueChange={(value) => setListFormat(value as ModelListFormat)} disabled={loading}>
@@ -149,6 +164,10 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                             {keyField}
                             {formatControl}
                             {fetchControl}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            {vendorControl}
+                            {manualControl}
                         </div>
                         {sponsors}
                     </div>
@@ -182,9 +201,8 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                                 </div>
                             </div> : null}
                             <div className="flex shrink-0 flex-wrap items-center gap-3">
-                                <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
-                                    onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) addManual(); }} placeholder="输入模型名称" />
-                                <SettingsButton type="button" className="shrink-0" variant="ghost" disabled={!manual} onClick={addManual}><Plus aria-hidden className="size-4" />增加模型</SettingsButton>
+                                {vendorControl}
+                                {manualControl}
                                 {formatControl}
                                 {fetchControl}
                             </div>
