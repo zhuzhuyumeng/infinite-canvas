@@ -3,9 +3,10 @@ import { Input } from "@infinite-canvas/plugin-sdk/ui/input";
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@infinite-canvas/plugin-sdk/ui/select";
 import { toast } from "sonner";
+import { useState } from "react";
 import type { ModelChannel } from "@infinite-canvas/shared/channels";
 import { channelSponsors, type ChannelSponsor } from "@workbench/constant/channel-sponsors";
-import { channelVendors, matchChannelVendor, type ChannelVendor } from "@workbench/constant/channel-vendors";
+import { channelVendors } from "@workbench/constant/channel-vendors";
 import { createModelChannel, createModelGroup, normalizeChannelModels, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
 import { ChannelEditorPanel } from "./channel-editor-panel";
@@ -21,6 +22,8 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
     const groupId = selectedChannel?.groups.find((group) => group.id === requestedSelection.groupId)?.id ?? selectedChannel?.groups[0]?.id;
     // 只有当前渠道真正有了模型才切到分组与模型列表；名称、地址、密钥的变化都留在赞助商视图。
     const newChannel = Boolean(selectedChannel && !selectedChannel.groups.some((group) => group.models.length));
+    // 服务地址预设只记录本次打开设置期间的选择，默认为「自定义」；选回「自定义」不改动地址。
+    const [vendorChoice, setVendorChoice] = useState<{ channelId: string; id: string } | null>(null);
     const saveChannels = (next: ModelChannel[]) => {
         if (signal.aborted) return;
         void updateChannels(next).catch(() => {
@@ -41,11 +44,6 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
         const current = useConfigStore.getState().config.channels.find((channel) => channel.id === selectedChannel.id) ?? selectedChannel;
         updateChannel({ ...current, name: sponsor.name, baseUrl: sponsor.baseUrl });
         toast.success(`当前已切换到「${sponsor.name}」赞助商渠道`, { ...workbenchMessageOptions.success, id: "channel-sponsor" });
-    };
-    const applyVendor = (vendor: ChannelVendor) => {
-        if (!selectedChannel) return;
-        // 名称仍是自动生成的「新渠道 / 渠道 N」时沿用厂商名，用户填写的名称保持不变。
-        updateChannel({ ...selectedChannel, name: /^(新渠道|渠道 \d+)$/.test(selectedChannel.name) ? vendor.name : selectedChannel.name, baseUrl: vendor.baseUrl });
     };
     const addGroup = (channel: ModelChannel) => {
         const group = createModelGroup({ name: `分组 ${channel.groups.length + 1}` });
@@ -96,9 +94,10 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
                         <div className="grid min-w-0 gap-1.5 text-xs font-medium">
                             <span>服务地址</span>
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                <Select value={matchChannelVendor(selectedChannel.baseUrl)?.id ?? "custom"} onValueChange={(id) => {
+                                <Select value={vendorChoice?.channelId === selectedChannel.id ? vendorChoice.id : "custom"} onValueChange={(id) => {
+                                    setVendorChoice({ channelId: selectedChannel.id, id });
                                     const vendor = channelVendors.find((item) => item.id === id);
-                                    if (vendor) applyVendor(vendor);
+                                    if (vendor) updateChannel({ ...selectedChannel, baseUrl: vendor.baseUrl });
                                 }}>
                                     <SelectTrigger aria-label="服务地址预设" className={`${styles.channelSelect} w-40 flex-none! max-sm:w-full`}><SelectValue /></SelectTrigger>
                                     <SelectContent>
