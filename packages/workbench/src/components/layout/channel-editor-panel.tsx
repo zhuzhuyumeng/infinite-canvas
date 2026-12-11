@@ -80,10 +80,18 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         patchGroup({ models: group!.models.filter((model) => !names.has(model.name)) });
         setSelected((current) => new Set([...current].filter((name) => !names.has(name))));
     };
-    const addModels = (names: string[], scriptId?: string) => {
+    const addModels = (names: string[]) => {
         const current = useConfigStore.getState().config.channels.find((item) => item.id === channel.id)!;
         const target = current.groups.find((item) => item.id === groupId) ?? current.groups[0];
-        const added = names.filter((name) => !target?.models.some((model) => model.name === name)).map((name) => ({ ...detectChannelModel(name), ...(scriptId ? { scriptId } : {}) }));
+        const suggested = matchChannelVendor(current.baseUrl)?.videoModels ?? [];
+        const added = names
+            .filter((name) => !target?.models.some((model) => model.name === name))
+            .map((name) => {
+                const model = detectChannelModel(name);
+                // 厂商补充的视频模型使用各自的调用方式，其余模型按名称预选。
+                const preset = suggested.find((item) => item.name === name);
+                return preset ? { ...model, scriptId: preset.scriptId } : model;
+            });
         // 新渠道还没有分组时，手动添加的模型放入默认分组。
         onChange({ ...current, groups: target ? current.groups.map((item) => item === target ? { ...item, models: [...item.models, ...added] } : item) : [createModelGroup({ name: "默认分组", models: added })] });
         setSearch("");
@@ -104,7 +112,9 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         setLoading(true);
         try {
             await channelWrites.flush();
-            const models = [...new Set(await channels.listModels(channel, group!, listFormat, controller.signal))];
+            // 厂商不提供视频模型列表时，把常用视频模型一并放进拉取结果。
+            const fetched = await channels.listModels(channel, group!, listFormat, controller.signal);
+            const models = [...new Set([...fetched, ...(matchChannelVendor(channel.baseUrl)?.videoModels ?? []).map((item) => item.name)])].sort((a, b) => a.localeCompare(b));
             if (controller.signal.aborted) return;
             if (!models.length) {
                 toast.info("未获取到可用模型", workbenchMessageOptions.info);
@@ -134,7 +144,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     const vendorModels = matchChannelVendor(channel.baseUrl)?.videoModels?.filter((item) => !group?.models.some((model) => model.name === item.name));
     const vendorControl = vendorModels?.length ? <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className="text-xs text-(--channel-secondary)">常用视频模型</span>
-        {vendorModels.map((item) => <SettingsButton key={item.name} type="button" size="xs" variant="outline" onClick={() => addModels([item.name], item.scriptId)}><Plus aria-hidden className="size-3.5" />{item.label}</SettingsButton>)}
+        {vendorModels.map((item) => <SettingsButton key={item.name} type="button" size="xs" variant="outline" onClick={() => addModels([item.name])}><Plus aria-hidden className="size-3.5" />{item.label}</SettingsButton>)}
     </div> : null;
     const manualControl = <>
         <SettingsInput className="settings-network-field min-w-0 flex-1" aria-label="输入模型名称" value={manual} onChange={(event) => setManual(event.target.value)}
